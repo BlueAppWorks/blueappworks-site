@@ -446,9 +446,10 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;background:rgba(0,0
     <label class="check"><input type="checkbox" data-check="consent.ok"><span>個人や会社が特定できることは書いていません<small>チェックしないと、とどけられません</small></span></label>
     <p class="errmsg">確認にチェックしてください</p>
   </div>
+  <p class="hint">とどけた回答は、ニックネームと書いた文章を外して、県・市町村・時期だけが<a href="https://www.blueappworks.com/snowvillage/" target="_blank" rel="noopener">公開ページの地図</a>にのります（誰でも見られます）。ニックネームと内容は、コミュニティ内の画面でだけ使います。</p>
   <div class="card optcard">
     <span class="q">X での紹介<em class="opt">任意</em></span>
-    <label class="check"><input type="checkbox" data-check="consent.x"><span>X の公式アカウントで紹介してもOK<small>チェックしたときだけ紹介します。出るのはニックネームと内容だけ。チェックしなくても地図には載ります</small></span></label>
+    <label class="check"><input type="checkbox" data-check="consent.x"><span>X の公式アカウントで紹介してもOK<small>チェックしたときだけ紹介します。出るのはニックネームと内容だけ</small></span></label>
   </div>
   <div class="card" id="delcard" hidden>
     <span class="q">この投稿を消す</span>
@@ -764,6 +765,9 @@ function toast(msg,action){const t=$('#toast');t.innerHTML=esc(msg)+(action?`<bu
   paint();
   go(resumed&&steps().includes(resumed)?resumed:'start',{scroll:false});
   if(resumed&&(S.nick||S.kinds.length)) toast('前回の入力をもどしました',['最初から',()=>{clearDraft();S=blank();paint();go('start')}]);
+  // ?kind=hand|visit|venue|interest|idea (links from the report page): start with that kind chosen
+  const kind=new URLSearchParams(location.search).get('kind');
+  if(kind&&!S.kinds.length){const b=document.querySelector(`.kind[data-kind="${CSS.escape(kind)}"]`);if(b)b.click();}
 })();
 </script>
 </body>
