@@ -128,7 +128,16 @@ input::placeholder,textarea::placeholder{color:#8aa9b8;font-weight:700}
 .note{background:rgba(255,210,63,.12);border-radius:16px;padding:10px 14px;font-size:13px;font-weight:700;color:#ffe9a6;margin-top:12px}
 .ex{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
 .ex::-webkit-scrollbar{display:none}
-.ex button{flex:none;min-height:40px;padding:6px 14px;border-radius:999px;background:rgba(41,181,232,.2);color:#cfeefa;font-size:13px}
+.ex{flex-wrap:wrap;overflow:visible}
+.ex button{flex:none;min-height:44px;padding:6px 16px;border-radius:999px;background:rgba(41,181,232,.2);color:#cfeefa;font-size:15px;font-weight:700}
+.ex button[aria-pressed=true]{background:var(--sky);color:#04263a}
+.vk{color:var(--pink);font-weight:800}
+.hlwrap{position:relative}
+.hlwrap .hl,.hlwrap textarea{font:inherit;font-size:17px;font-weight:700;line-height:1.55;padding:13px 16px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;letter-spacing:normal}
+.hlwrap .hl{position:absolute;inset:0;background:#fff;color:var(--trail);overflow:hidden;pointer-events:none}
+.hlwrap .hl mark{background:#ffe0ec;color:#d0105c;border-radius:4px}
+.hlwrap textarea{position:relative;background:transparent;color:transparent;caret-color:var(--trail);display:block}
+.hlwrap textarea::selection{background:rgba(41,181,232,.35);color:transparent}
 
 /* confirm */
 .sum{background:var(--paper);border-radius:24px;padding:16px;margin-top:12px}
@@ -411,15 +420,14 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;background:rgba(0,0
   <p class="lead">行き先はこちらで考えます。好きなことを自由にどうぞ。</p>
   <div class="card" data-req="interest.text">
     <label class="q" for="int-text">こういう条件なら行く<em>必須</em></label>
-    <p class="hint">書き出しに使えます ↓</p>
+    <p class="hint">近いものを押すと例文が入ります。<span class="vk">色の付いたところ</span>を、自分の言葉に書きかえてください。選ばずに自由に書いても OK。</p>
     <div class="ex" id="ex">
-      <button type="button">マイル修行中なので、</button>
-      <button type="button">聖地巡礼ができるなら、</button>
-      <button type="button">温泉とごはんがあれば、</button>
-      <button type="button">推しチームの試合があれば、</button>
-      <button type="button">乗ってみたい路線があるなら、</button>
+      <button type="button" data-t="（東名阪）に拠点があるので、出張がありがちです。">💼 出張</button>
+      <button type="button" data-t="（スノボ・マリンスポーツ・温泉・グルメ）に興味があります。毎年（N）か所ぐらい遠征してます。">🏂 レジャー・スポーツ</button>
+      <button type="button" data-t="（作品名：漫画・アニメ・映画など）の聖地巡礼がしたいです。地元民ならではのスポットを期待してます。">🎬 聖地巡礼</button>
+      <button type="button" data-t="（球団・チーム・アーティスト）の推し活をしてます。今年は（5大ドーム制覇）したい！">📣 推し活</button>
     </div>
-    <textarea id="int-text" data-bind="interest.text" maxlength="300" placeholder="例：マイル修行中なので、JAL・ANA が飛んでいる空港の町なら行きます"></textarea>
+    <div class="hlwrap"><div class="hl" id="int-hl" aria-hidden="true"></div><textarea id="int-text" data-bind="interest.text" maxlength="300" placeholder="例：マイル修行中なので、JAL・ANA が飛んでいる空港の町なら行きます"></textarea></div>
     <div class="count" data-count="interest.text">0 / 300</div>
     <p class="errmsg">ひとことでいいので書いてください</p>
   </div>
@@ -591,8 +599,21 @@ $$('.kind').forEach(b=>b.onclick=()=>{
 const capStep=(v,d)=>Math.min(200,Math.max(2,d>0?(v<10?v+1:v+5):(v<=10?v-1:v-5)));
 $('#capm').onclick=()=>{set('venue.cap',capStep(S.venue.cap,-1));paint()};
 $('#capp').onclick=()=>{set('venue.cap',capStep(S.venue.cap,1));paint()};
-// interest starters
-$$('#ex button').forEach(b=>b.onclick=()=>{const t=$('#int-text');t.value=b.textContent+(t.value?'\n'+t.value:'');set('interest.text',t.value);counter('interest.text');t.focus();t.setSelectionRange(b.textContent.length,b.textContent.length)});
+// interest starters: a template per kind of trip. Parts in （…） are meant to be rewritten; they are colored by a
+// layer behind the (transparent-text) textarea, and the first one is selected so typing replaces it.
+const intHl=()=>{const t=$('#int-text'),h=$('#int-hl');if(!t||!h)return;
+  h.innerHTML=t.value.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/（[^（）\n]*）/g,m=>'<mark>'+m+'</mark>')+'\n';
+  h.scrollTop=t.scrollTop;
+  $$('#ex button').forEach(b=>b.setAttribute('aria-pressed',t.value.includes(b.dataset.t.slice(-10))?'true':'false'))};
+$$('#ex button').forEach(b=>b.onclick=()=>{const t=$('#int-text'),tpl=b.dataset.t;
+  const isTpl=v=>!v.trim()||$$('#ex button').some(x=>x.dataset.t===v.trim());
+  const base=isTpl(t.value)?'':t.value.replace(/\s+$/,'')+'\n';
+  t.value=(base+tpl).slice(0,t.maxLength);
+  set('interest.text',t.value);counter('interest.text');intHl();t.focus();
+  const i=t.value.indexOf('（',base.length),j=t.value.indexOf('）',i);
+  if(i>=0&&j>i)t.setSelectionRange(i,j+1);else t.setSelectionRange(t.value.length,t.value.length)});
+['input','scroll','focus'].forEach(e=>$('#int-text').addEventListener(e,intHl));
+new ResizeObserver(intHl).observe($('#int-text'));
 $$('input[type=text]').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();i.blur()}}));
 
 // ---- month picker -----------------------------------------------------------
@@ -666,7 +687,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 })();
 
 // ---- paint everything from state -------------------------------------------
-function paint(){
+function paint(){setTimeout(intHl,0);
   $$('.kind').forEach(b=>b.setAttribute('aria-pressed',S.kinds.includes(b.dataset.kind)));
   $$('[data-bind]').forEach(el=>{if(el.value!==get(el.dataset.bind))el.value=get(el.dataset.bind)||'';counter(el.dataset.bind)});
   $$('[data-check]').forEach(el=>el.checked=!!get(el.dataset.check));
