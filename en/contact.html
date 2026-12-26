@@ -144,18 +144,22 @@
         </p>
 
         <button type="submit" class="btn btn-primary btn-block" style="border-radius:var(--radius);font-size:1rem">
-          Submit →
+          Create email →
         </button>
       </form>
 
-      <!-- Success message -->
-      <div class="form-success" id="form-success">
-        <div class="success-icon">✅</div>
-        <h3>Thank you for your inquiry!</h3>
-        <p>We'll review your message and respond within 2 business days.<br>
-        You'll receive a reply from <a href="mailto:contact@blueappworks.com">contact@blueappworks.com</a>.</p>
-        <div style="margin-top:24px">
-          <a href="index.html" class="btn btn-secondary">← Back to Home</a>
+      <!-- Shown after the email app is asked to open. Nothing has been sent at this point. -->
+      <div class="form-success" id="form-next" role="status" tabindex="-1">
+        <h3>Your message has not been sent yet</h3>
+        <p>When your email app opens, review the message and send it.<br>
+        If it does not open, copy the text below and email it to <a href="mailto:contact@blueappworks.com">contact@blueappworks.com</a>.</p>
+        <div class="form-group" style="margin-top:20px;text-align:left">
+          <label for="mail-text">Your message</label>
+          <textarea id="mail-text" rows="10" readonly></textarea>
+        </div>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+          <button type="button" class="btn btn-primary" id="copy-mail">Copy message</button>
+          <button type="button" class="btn btn-secondary" id="back-to-form">Back to the form</button>
         </div>
       </div>
     </div>
@@ -240,24 +244,42 @@
     const sfStatus= document.getElementById('snowflake-status').value;
     const message = document.getElementById('message').value;
 
-    const subject = encodeURIComponent(`[Blue App Works Inquiry] ${type} - ${name}`);
-    const body = encodeURIComponent(
+    const subject = `[Blue App Works Inquiry] ${type} - ${name}`;
+    const body =
       `Name: ${name}\n` +
       `Company: ${company}\n` +
       `Email: ${email}\n` +
       `Type: ${type}\n` +
       `Snowflake Status: ${sfStatus}\n\n` +
-      `---\n${message}`
-    );
+      `---\n${message}`;
 
-    window.location.href = `mailto:contact@blueappworks.com?subject=${subject}&body=${body}`;
+    document.getElementById('mail-text').value = `To: contact@blueappworks.com\nSubject: ${subject}\n\n${body}`;
+    form.style.display = 'none';
+    const next = document.getElementById('form-next');
+    next.style.display = 'block';
+    next.focus();
 
-    setTimeout(() => {
-      form.style.display = 'none';
-      const successEl = document.getElementById('form-success');
-      successEl.style.display = 'block';
-    }, 500);
+    // The page cannot know whether the email was sent, so it never says it was.
+    window.location.href = `mailto:contact@blueappworks.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
+
+  document.getElementById('back-to-form').addEventListener('click', () => {
+    document.getElementById('form-next').style.display = 'none';
+    document.getElementById('contact-form').style.display = '';
+  });
+  document.getElementById('copy-mail').addEventListener('click', async (e) => {
+    const button = e.currentTarget;
+    const text = document.getElementById('mail-text');
+    try {
+      await navigator.clipboard.writeText(text.value);
+      button.textContent = 'Copied';
+    } catch (err) {
+      text.focus();
+      text.select();
+      button.textContent = 'Text selected. Please copy it.';
+    }
+    setTimeout(() => { button.textContent = 'Copy message'; }, 3000);
+  });
 </script>
 </body>
 </html>
